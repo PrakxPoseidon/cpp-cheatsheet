@@ -1,0 +1,443 @@
+Since you're using **ECM (Expanded Coverage Model)**, I would adjust the prompt slightly. ECM should provide comprehensive attribute coverage while keeping the business domain and physical entity count strictly controlled.
+
+The objective is **expanded coverage within DCS Baggage**, with no expansion into unrelated airline domains.
+
+## 1. Recommended widget configuration
+
+| Widget | Value |
+|---|---|
+| `business_name` | `dcs_baggage` |
+| `operation` | `new base model` |
+| `run_type` | `Dry Run` |
+| `data_model_scopes` | `Expanded Coverage Model - ECM` |
+| `business_domains` | `dcs_baggage` |
+| `org_divisions` | `Operations` |
+| `vibe_scope` | `All Domains` |
+| `model_version` | Leave blank |
+
+## 2. Recommended ECM `model_vibes` prompt
+
+```text
+Create an Expanded Coverage Model (ECM) for the DCS Baggage
+domain based on the Amadeus DCSBaggageUnifiedOutput YAML
+specification v2.1.0.
+
+The objective is to generate a comprehensive, source-aligned
+seed data model covering the complete baggage data structure,
+business attributes, relationships and historical versions.
+
+ECM coverage must be achieved through comprehensive attribute
+coverage, source completeness, relationship completeness and
+detailed business definitions within the approved domain.
+
+Do not expand the business scope beyond DCS Baggage.
+
+------------------------------------------------------------
+1. BUSINESS DOMAIN BOUNDARY
+------------------------------------------------------------
+
+Business Domain: dcs_baggage
+Business Subdomain: baggage_operations
+Physical Schema: dcs_baggage
+
+Restrict the model to exactly one physical schema.
+
+The model represents a single source system and a single
+business subject area.
+
+Do not perform enterprise-wide airline industry modelling.
+
+Do not introduce additional business domains, shared domains,
+reference schemas or supporting schemas.
+
+------------------------------------------------------------
+2. SOURCE OF TRUTH
+------------------------------------------------------------
+
+Use the following source priority:
+
+1. DCSBaggageUnifiedOutput.yaml
+   Authoritative source for business attributes, definitions,
+   data structures, relationships and cardinality.
+
+2. DCS_Baggage_Profiling.xlsx
+   Supporting evidence for data availability, uniqueness,
+   completeness, primary keys and data quality.
+
+3. BaggageDataPushExample.json
+   Reference for actual baggage message structure.
+
+4. BaggageCorrelationsPushExample.json
+   Reference for passenger and PNR correlations.
+
+5. Existing DCS baggage model PDF
+   Conceptual reference only. Validate every entity and
+   relationship independently.
+
+Do not introduce business concepts that cannot be traced
+back to the source specification.
+
+------------------------------------------------------------
+3. APPROVED PHYSICAL ENTITIES
+------------------------------------------------------------
+
+Generate exactly the following seven physical entities:
+
+1. BAGS_GROUP_VERSION
+   Root baggage group entity containing version information,
+   checked baggage, hand baggage, responsible passenger,
+   pooled passengers, itinerary, modification information,
+   event details and feed metadata.
+
+2. BAG
+   Individual baggage entity containing bag identifiers,
+   baggage type, baggage tags, linked baggage tags, weight,
+   ownership and tracking information.
+
+3. BAG_LEG
+   Individual baggage flight movement containing boarding
+   and off-point information, operating flight, acceptance,
+   activation, loading authority, transportation authority,
+   offloading status, check-in location and special handling.
+
+4. EXCESS_CHARGE
+   Excess baggage financial charge containing payment status,
+   waiver information, responsible passenger, applicable
+   segments, total amount and currency.
+
+5. CHARGE_CALCULATION
+   Calculation details associated with an excess baggage
+   charge, including calculation identifiers, boarding
+   points and off points.
+
+6. CHARGE_ITEM
+   Individual charge calculation items including quantity,
+   item type, rate, weight, charge amount, currency, baggage
+   reference, payment document and waiver information.
+
+7. BAGGAGE_CORRELATION
+   Independent baggage correlation messages containing
+   relationships between baggage groups, bags, DCS
+   passengers, passenger legs, passenger segments,
+   PNRs, travellers and air segments.
+
+These seven entities constitute the complete approved
+physical model boundary.
+
+Do not generate additional physical entities.
+
+------------------------------------------------------------
+4. ECM EXPANDED COVERAGE REQUIREMENTS
+------------------------------------------------------------
+
+Expand coverage within the seven approved entities by
+including:
+
+- All applicable YAML-defined business attributes.
+- Mandatory and optional attributes.
+- Currently populated source fields.
+- Currently unpopulated source-defined fields.
+- Source-defined fields available in rescued data.
+- Historical version information.
+- Business identifiers and relationship identifiers.
+- Status codes and source-defined enumeration values.
+- Monetary amounts and currencies.
+- Weight values and measurement units.
+- Temporal and geographical attributes.
+- Tracking and operational information.
+- Special handling information.
+- Passenger and PNR correlations.
+- Source-defined event and modification information.
+
+Preserve fields that are currently unavailable in the
+profiled data as nullable future-compatible attributes.
+
+Classify attributes by availability where supported:
+- Currently populated
+- Source-defined but not currently populated
+- Rescued data only
+- Derived technical attribute
+
+Do not create hypothetical future business attributes.
+
+ECM completeness must be measured against YAML source
+coverage rather than the number of generated tables,
+schemas or business domains.
+
+------------------------------------------------------------
+5. RELATIONSHIP AND CARDINALITY
+------------------------------------------------------------
+
+Maintain the following relationships:
+
+BAGS_GROUP_VERSION 1:N BAG
+BAG 1:N BAG_LEG
+BAGS_GROUP_VERSION 1:N EXCESS_CHARGE
+EXCESS_CHARGE 1:N CHARGE_CALCULATION
+CHARGE_CALCULATION 1:N CHARGE_ITEM
+
+CHARGE_ITEM may optionally reference BAG.
+
+BAGGAGE_CORRELATION maintains logical relationships with
+baggage groups, bags, passengers and PNR records.
+
+Preserve the independent nature of correlation messages.
+
+Do not assume that correlation messages contain a baggage
+group version identifier.
+
+Do not create additional passenger, booking, flight or
+PNR master entities.
+
+Preserve source-defined cardinality even when the current
+profiling results indicate a lower cardinality.
+
+------------------------------------------------------------
+6. ENTITY CONSOLIDATION AND NESTED STRUCTURES
+------------------------------------------------------------
+
+Use a hybrid relational and nested data modelling approach
+compatible with Databricks Delta Lake.
+
+Use STRUCT, ARRAY and MAP data types where supported.
+
+Consolidate the following reusable YAML definitions into
+their respective parent entities:
+
+- BagTag
+- LinkedBagTag
+- Weight
+- Price
+- FlightDesignator
+- FlightEndPoint
+- SpecialBagHandling
+- Service
+- ChargeableServiceDocument
+- QualifiedFreeText
+- TimeLocationTrackingLog
+- InfrastructureLocation
+- Workstation
+- User
+- EventLog
+- Meta
+- Relationship
+- Relationships
+- CheckedBags
+- PooledPassengers
+- Itinerary
+- Events
+- PatchOperation
+- Correlation dictionaries
+
+Do not convert each YAML object, array, reusable definition
+or nested structure into a separate physical table.
+
+A reusable data structure does not automatically represent
+an independent business entity.
+
+Retain descriptive objects within their parent entities.
+
+If nested data types are unsupported by the modelling
+framework, report the limitation before changing the
+physical entity structure.
+
+------------------------------------------------------------
+7. PRIMARY KEYS AND HISTORICAL DATA
+------------------------------------------------------------
+
+Preserve the complete history of baggage group versions.
+
+Use bags_group_id and etag as the business version key
+when available.
+
+Introduce a stable source_message_id for ingestion-level
+identification and replay handling.
+
+Preserve parent-child relationships using inherited
+technical keys and source array positions.
+
+Retain original business identifiers from the source.
+
+Do not assume global uniqueness of:
+
+- Bag identifiers
+- Baggage tag license plates
+- Leg identifiers
+- Passenger identifiers
+- Handling identifiers
+
+Consider the profiling findings when determining business
+key uniqueness.
+
+Normalize eTag and etag naming differences.
+
+Preserve source-defined timestamps, monetary precision,
+currency codes and measurement units.
+
+Avoid unnecessary surrogate keys and additional
+technical attributes.
+
+------------------------------------------------------------
+8. STRICT MODELLING EXCLUSIONS
+------------------------------------------------------------
+
+Do not generate independent entities or schemas for:
+
+- Airline master
+- Airport master
+- Aircraft
+- Flight master
+- Passenger master
+- Customer
+- Booking
+- Reservation
+- PNR master
+- Employee
+- Staff
+- User
+- Workstation
+- Location
+- Currency
+- Country
+- Payment master
+- Finance
+- Revenue
+- Service master
+- Baggage type
+- Baggage status
+- Reference data
+- Shared data
+- Audit management
+- Data governance
+- Data quality management
+- Metadata management
+
+Do not generate fact tables, dimension tables, aggregate
+tables, reporting models, KPI tables, metric views or
+analytical data marts.
+
+Do not generate separate Bronze, Silver or Gold schemas.
+
+Do not introduce generic enterprise modelling concepts
+outside the supplied source specification.
+
+------------------------------------------------------------
+9. MODEL QUALITY AND DOCUMENTATION
+------------------------------------------------------------
+
+Provide comprehensive business definitions for every
+approved entity and attribute.
+
+Where supported, include:
+
+- Business name
+- Physical name
+- Business description
+- Source YAML path
+- Source data type
+- Target data type
+- Nullability
+- Primary key designation
+- Foreign key designation
+- Relationship cardinality
+- Source availability
+- Transformation requirements
+
+Use consistent snake_case naming conventions.
+
+Maintain source-to-target traceability.
+
+Avoid redundant attributes and duplicate business concepts.
+
+------------------------------------------------------------
+10. FINAL VALIDATION AND SCOPE CONTROL
+------------------------------------------------------------
+
+Before finalizing the ECM seed model, validate:
+
+- Exactly one business domain.
+- Exactly one physical schema.
+- Exactly seven approved physical tables.
+- Complete applicable YAML attribute coverage.
+- Complete parent-child relationship coverage.
+- No unauthorized business entities.
+- No unnecessary reference tables.
+- No unnecessary normalization.
+- No unrelated airline business processes.
+- No invented business attributes.
+- No additional entities introduced during architect review.
+- No additional entities introduced during automated repair.
+
+Do not create additional entities to satisfy generic ECM
+minimum domain, subdomain, product or attribute count
+requirements.
+
+If framework constraints conflict with the approved model
+boundary, explicitly report the conflict and stop before
+deployment.
+
+The final deliverable must be a comprehensive, source-aligned
+ECM seed model for DCS Baggage containing exactly seven
+physical tables within one physical schema.
+```
+
+## 3. Recommended `business_description`
+
+```text
+DCS Baggage is a source-specific operational business domain
+within the Departure Control System, sourced from the Amadeus
+Dynamic Intelligence Hub DCS Baggage data feed.
+
+The domain encompasses baggage group version history,
+individual baggage identification, baggage movement across
+flight legs, baggage tracking, special handling, excess
+baggage charges, charge calculations, charge items and
+correlations with passengers and PNR records.
+
+The objective is to establish an Expanded Coverage Model
+providing comprehensive source attribute coverage,
+relationship integrity, historical traceability and future
+compatibility with the DCSBaggageUnifiedOutput YAML
+specification v2.1.0.
+
+The physical implementation is restricted to a single
+DCS Baggage schema containing seven approved entities.
+```
+
+## 4. Important ECM configuration changes
+
+This is particularly important because you are using ECM. From the notebook you shared, even the **simplest ECM tier** has relatively high minimum generation requirements.
+
+| Configuration | Existing ECM Tier 5 | Suggested baggage override |
+|---|---:|---:|
+| `min_business_domains` | 5 | 1 |
+| `max_business_domains` | 8 | 1 |
+| `min_data_products_per_domain` | 8 | 7 |
+| `max_data_products_per_domain` | 18 | 7 |
+| `min_attributes_per_product` | 8 | 3 |
+| `max_attributes_per_product` | 35 | 100 |
+| `min_business_subdomains` | 2 | 1 |
+| `max_business_subdomains` | 4 | 1 |
+| `min_products_per_subdomain` | 2 | 1 |
+
+Apply these overrides specifically to your baggage run if you can modify the notebook. The selected complexity tier and other generation or repair rules may also need adjustment.
+
+## 5. Expected ECM output
+
+```text
+dcs_baggage
+│
+├── bags_group_version
+│   ├── bag
+│   │   └── bag_leg
+│   │
+│   └── excess_charge
+│       └── charge_calculation
+│           └── charge_item
+│
+└── baggage_correlation
+```
+
+**My recommendation:** Continue with ECM because you want coverage of the complete YAML, including the 110 fields that were not observed in the profiling period and the three rescued-only fields.
+
+However, the agent's existing ECM minimums directly conflict with your seven-table requirement. The prompt establishes the intended boundary, but enforcing it reliably will require a configuration override or a final table allowlist validation in the notebook.
