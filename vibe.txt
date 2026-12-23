@@ -1,0 +1,11 @@
+| Configuration | Existing MVM Tier 5 | Recommended |
+|---|---:|---:|
+| `min_business_domains` | 3 | 1 |
+| `max_business_domains` | 6 | 1 |
+| `min_data_products_per_domain` | 5 | 7 |
+| `max_data_products_per_domain` | 10 | 7 |
+| `min_attributes_per_product` | 8 | 3 |
+| `max_attributes_per_product` | 35 | 50 |
+| `min_business_subdomains` | 2 | 1 |
+| `max_business_subdomains` | 3 | 1 |
+| `min_products_per_subdomain` | 2 | 1 |
